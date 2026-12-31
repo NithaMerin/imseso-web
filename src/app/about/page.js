@@ -317,7 +317,7 @@ const AboutPage = () => {
             </div>
             <h2 className="text-2xl font-bold font-oswald text-sky-400 mb-2">Our Motto</h2>
             <p className="text-white leading-relaxed font-light">
-              Social Empowerment with Peaceful Environment
+              Empowering People, Building Peace, Transforming Communities
             </p>
           </div>
 
@@ -328,7 +328,7 @@ const AboutPage = () => {
             </div>
             <h2 className="text-2xl font-bold font-oswald text-sky-400 mb-2">Our Vision</h2>
             <p className="text-white leading-relaxed font-light text-sm">
-              Meaningful contribution to the sustainable education, socio-economic and environmental development of Sri Lanka by empowering Children, Youth, and Marginalized communities.
+              A Just Inclusive, Peaceful and Sustainable Society Where Every Child, Young Person and Community Can Thrive
             </p>
           </div>
 
@@ -339,7 +339,7 @@ const AboutPage = () => {
             </div>
             <h2 className="text-2xl font-bold font-oswald text-sky-400 mb-2">Our Mission</h2>
             <p className="text-white leading-relaxed font-light text-sm">
-              Empowering Children, Youth, and Marginalized Communities through Education, Child Protection, Youth Empowerment, Mental Health, and Sustainability.
+              To empower children, young people and marginalized communities through rights-based education, protection, capacity development, psychosocial wellbeing, Nonviolent communication, inclusive leadership and sustainable community initiatives, fostering social justice, gender equality, peaceful coexistence and environmental responsibility for lasting social transformation.
             </p>
           </div>
         </div>

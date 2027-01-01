@@ -317,7 +317,7 @@ const AboutPage = () => {
             </div>
             <h2 className="text-2xl font-bold font-oswald text-sky-400 mb-2">Our Motto</h2>
             <p className="text-white leading-relaxed font-light">
-              Empowering People, Building Peace, Transforming Communities
+              Together We Serve, Together We Empower, Together We Transform Lives!
             </p>
           </div>
 

@@ -1,98 +1,224 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import FooterTab from "./components/FooterTab";
 import Link from "next/link";
+import { supabase } from "@/lib/supabase";
+import { DEFAULT_BANNERS_DATA } from "@/lib/defaultBannersData";
 import "./text.css";
 
-const images = [
-  "/Home1.jpeg", "/Home1.png", "/Home2.jpg", "/gallery/gallery3.jpeg",
-  "/Home9.jpeg", "gallery2.jpeg", "/gallery4.jpeg", "/Home3.png",
-  "/Home2.jpeg", "/Home3.jpeg", "/Home4.jpeg", "/Home5.jpeg",
-  "/Home6.jpeg", "/Home7.jpeg", "/Home8.jpeg"
-];
-
-const textContent = [
-  {
-    title: "We Believe In",
-    subtitle: "Social Empowerment with Peaceful Environment.."
-  },
-  {
-    title: "Empowering Communities",
-    subtitle: "Building a future where every voice is heard."
-  },
-  {
-    title: "Compassionate Action",
-    subtitle: "Healing the world through non-violent communication."
-  },
-  {
-    title: "Sustainable Growth",
-    subtitle: "Nurturing nature and people together."
-  }
-];
-
-const heroSlides = images.map((image, index) => ({
-  image,
-  ...textContent[index % textContent.length]
-}));
+const SLIDE_DURATION_MS = 5500;
+const isExternalLink = (url) => /^https?:\/\//i.test(url || "");
 
 const HomePage = () => {
+  const [heroSlides, setHeroSlides] = useState(DEFAULT_BANNERS_DATA);
   const [currentSlide, setCurrentSlide] = useState(0);
 
+  // Fetch active banners from Supabase (falls back to default bundled slides gracefully)
   useEffect(() => {
+    const fetchActiveBanners = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("banners")
+          .select("*")
+          .eq("is_active", true)
+          .order("display_order", { ascending: true })
+          .order("created_at", { ascending: true });
+
+        if (!error && data && data.length > 0) {
+          setHeroSlides(data);
+          setCurrentSlide(0);
+        }
+      } catch (err) {
+        console.warn("Using default homepage banners:", err?.message || err);
+      }
+    };
+
+    fetchActiveBanners();
+  }, []);
+
+  // Continuously auto-advance banner slides with no manual buttons needed
+  useEffect(() => {
+    if (heroSlides.length <= 1) return;
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
-    }, 5000);
+    }, SLIDE_DURATION_MS);
     return () => clearInterval(timer);
-  }, []);
+  }, [heroSlides.length]);
+
+  const activeSlide = heroSlides[currentSlide] || heroSlides[0];
+  const activeKey = activeSlide?.id || `slide-${currentSlide}`;
+  const btnText = activeSlide?.button_text?.trim();
+  const btnLink = activeSlide?.button_link?.trim() || "/donate";
+
+  // Alternate subtle Ken Burns pan direction for natural cinematic variety
+  const panFromX = currentSlide % 2 === 0 ? "1.5%" : "-1.5%";
 
   return (
     <div className="relative bg-slate-900 transition-colors duration-300">
-      {/* Hero Section */}
-      <div className="relative w-full h-[500px] md:h-[600px] overflow-hidden mb-12">
-        {heroSlides.map((slide, index) => (
-          <div
-            key={index}
-            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${index === currentSlide ? "opacity-100" : "opacity-0"
-              }`}
-          >
-            <img
-              src={slide.image}
-              alt={slide.title}
-              className="w-full h-full object-cover brightness-50"
-            />
-            {/* Overlay - Right Aligned */}
-            <div className="absolute inset-0 flex flex-col justify-center items-end text-right px-6 md:px-20 z-10">
-              <h1 className="text-3xl md:text-5xl font-black text-white head-oswald mb-2 md:mb-4 drop-shadow-lg transform transition-all duration-700 translate-y-0">
-                {slide.title}
-              </h1>
-              <p className="text-lg md:text-2xl text-sky-300 font-bold max-w-xl drop-shadow-md">
-                {slide.subtitle}
-              </p>
-              <Link href="/donate">
-                <button className="bg-sky-500 text-white px-5 py-2 md:px-8 md:py-3 mt-4 md:mt-8 rounded-full font-bold transition duration-300 hover:bg-sky-600 hover:scale-105 shadow-lg shadow-sky-400/30">
-                  Read More
-                </button>
-              </Link>
+      {/* Automatic Animated Hero Banner */}
+      <div className="relative w-full h-[500px] sm:h-[550px] md:h-[620px] overflow-hidden mb-12 bg-slate-950 select-none">
+        <AnimatePresence mode="sync">
+          {activeSlide && (
+            <motion.div
+              key={activeKey}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 1.15, ease: [0.4, 0, 0.2, 1] }}
+              className="absolute inset-0"
+            >
+              {/* Background Image with Cinematic Ken Burns Zoom & Drift */}
+              <motion.img
+                src={activeSlide.image_url || "/imseso.jpeg"}
+                alt={activeSlide.title || "IMSESO Banner"}
+                initial={{ scale: 1.09, x: panFromX }}
+                animate={{ scale: 1, x: "0%" }}
+                exit={{ scale: 1.04 }}
+                transition={{
+                  scale: { duration: SLIDE_DURATION_MS / 1000 + 1.2, ease: "easeOut" },
+                  x: { duration: SLIDE_DURATION_MS / 1000 + 1.2, ease: "easeOut" }
+                }}
+                className="w-full h-full object-cover will-change-transform"
+                onError={(e) => {
+                  e.currentTarget.src = "/imseso.jpeg";
+                }}
+              />
+
+              {/* Gradient overlays for crisp text contrast */}
+              <div className="absolute inset-0 bg-gradient-to-l from-slate-950/85 via-slate-950/50 to-slate-950/20"></div>
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/25"></div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Staggered Animated Text Overlay */}
+        <div className="absolute inset-0 flex flex-col justify-center items-end text-right px-6 sm:px-12 md:px-20 pb-20 md:pb-24 z-10 pointer-events-none">
+          <AnimatePresence mode="wait">
+            {activeSlide && (
+              <motion.div
+                key={`content-${activeKey}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, x: -24 }}
+                transition={{ duration: 0.45, ease: "easeInOut" }}
+                className="max-w-2xl pointer-events-auto"
+              >
+                {activeSlide.badge_text && (
+                  <motion.span
+                    initial={{ opacity: 0, y: -12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: 0.12, ease: "easeOut" }}
+                    className="inline-block bg-sky-500/20 backdrop-blur-md border border-sky-400/40 text-sky-200 text-[11px] sm:text-xs font-bold uppercase tracking-widest px-3.5 py-1 rounded-full mb-3 shadow-lg"
+                  >
+                    {activeSlide.badge_text}
+                  </motion.span>
+                )}
+
+                <motion.h1
+                  initial={{ opacity: 0, x: 32 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.65, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className="text-3xl sm:text-4xl md:text-6xl font-black text-white head-oswald mb-2 md:mb-4 drop-shadow-xl leading-tight"
+                >
+                  {activeSlide.title}
+                </motion.h1>
+
+                {activeSlide.subtitle && (
+                  <motion.p
+                    initial={{ opacity: 0, x: 24 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.65, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                    className="text-base sm:text-lg md:text-2xl text-sky-300 font-bold max-w-xl ml-auto drop-shadow-md leading-snug"
+                  >
+                    {activeSlide.subtitle}
+                  </motion.p>
+                )}
+
+                {btnText && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ duration: 0.55, delay: 0.46, ease: "easeOut" }}
+                  >
+                    {isExternalLink(btnLink) ? (
+                      <a
+                        href={btnLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center space-x-2 bg-sky-500 hover:bg-sky-400 text-white px-6 py-2.5 md:px-8 md:py-3.5 mt-5 md:mt-8 rounded-full font-bold text-sm md:text-base transition duration-300 hover:scale-105 shadow-lg shadow-sky-500/30"
+                      >
+                        <span>{btnText}</span>
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                        </svg>
+                      </a>
+                    ) : (
+                      <Link
+                        href={btnLink}
+                        className="inline-flex items-center space-x-2 bg-sky-500 hover:bg-sky-400 text-white px-6 py-2.5 md:px-8 md:py-3.5 mt-5 md:mt-8 rounded-full font-bold text-sm md:text-base transition duration-300 hover:scale-105 shadow-lg shadow-sky-500/30"
+                      >
+                        <span>{btnText}</span>
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                        </svg>
+                      </Link>
+                    )}
+                  </motion.div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Floating Glass Navigation with Integrated Auto-Progress Bar */}
+        <div className="absolute bottom-0 w-full z-20 backdrop-blur-md bg-black/35 border-t border-white/15">
+          {heroSlides.length > 1 && (
+            <div className="w-full flex items-center gap-1 px-0 pointer-events-none">
+              {heroSlides.map((slide, idx) => {
+                const isActive = idx === currentSlide;
+                const isPast = idx < currentSlide;
+                return (
+                  <div
+                    key={slide.id || idx}
+                    className="h-[3px] flex-1 bg-white/15 overflow-hidden"
+                  >
+                    {isActive ? (
+                      <motion.div
+                        key={`progress-${activeKey}`}
+                        initial={{ width: "0%" }}
+                        animate={{ width: "100%" }}
+                        transition={{ duration: SLIDE_DURATION_MS / 1000, ease: "linear" }}
+                        className="h-full bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400 shadow-[0_0_8px_rgba(56,189,248,0.85)]"
+                      />
+                    ) : (
+                      <div
+                        className={`h-full transition-all duration-500 ${isPast ? "w-full bg-sky-400/50" : "w-0"
+                          }`}
+                      />
+                    )}
+                  </div>
+                );
+              })}
             </div>
-          </div>
-        ))}
-        {/* Floating Glass Navigation */}
-        <div className="absolute bottom-0 w-full z-20 backdrop-blur-md bg-black/30 border-t border-white/20 py-4 md:py-6">
-          <div className="container mx-auto flex flex-wrap justify-center gap-4 md:gap-12 px-4">
-            {[
-              { name: "ABOUT IMSESO", link: "/about" },
-              { name: "OUR IMPACT", link: "/program" },
-              { name: "DONATE", link: "/donate" },
-              { name: "CONTACT US", link: "/contact" },
-              { name: "EVENTS & NEWS", link: "/events-news" },
-            ].map((item, idx) => (
-              <Link key={idx} href={item.link} className="group">
-                <span className="text-white font-bold text-sm md:text-lg tracking-wider head-oswald relative overflow-hidden inline-block hover:text-sky-300 transition-colors duration-300">
-                  {item.name}
-                  <span className="block h-0.5 bg-sky-300 w-full transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300"></span>
-                </span>
-              </Link>
-            ))}
+          )}
+          <div className="py-4 md:py-6">
+            <div className="container mx-auto flex flex-wrap justify-center gap-4 md:gap-12 px-4">
+              {[
+                { name: "ABOUT IMSESO", link: "/about" },
+                { name: "OUR IMPACT", link: "/program" },
+                { name: "DONATE", link: "/donate" },
+                { name: "CONTACT US", link: "/contact" },
+                { name: "EVENTS & NEWS", link: "/events-news" },
+              ].map((item, idx) => (
+                <Link key={idx} href={item.link} className="group">
+                  <span className="text-white font-bold text-sm md:text-lg tracking-wider head-oswald relative overflow-hidden inline-block hover:text-sky-300 transition-colors duration-300">
+                    {item.name}
+                    <span className="block h-0.5 bg-sky-300 w-full transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300"></span>
+                  </span>
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -270,7 +396,7 @@ const HomePage = () => {
           </div>
 
           {/* YouTube Videos Section */}
-          <div className="mt-8">
+          {/* <div className="mt-8">
             <h3 className="text-xl md:text-2xl font-bold text-center text-sky-400 head-oswald mb-6">Related Videos</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="aspect-video bg-gray-200 rounded-lg shadow-lg overflow-hidden">
@@ -324,7 +450,7 @@ const HomePage = () => {
                 </video>
               </div>
             </div>
-          </div>
+          </div> */}
         </div>
 
 

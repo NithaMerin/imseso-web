@@ -5,11 +5,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "npm install --legacy-peer-deps && next build",
+    "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist",
+    "deploy": "gh-pages -d out",
     "clean": "npx rimraf node_modules package-lock.json .next"
   },
   "dependencies": {
@@ -29,8 +29,9 @@
     "react-material-ui-carousel": "false"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^16.1.1",
+    "eslint-config-next": "^15.1.11",
     "gh-pages": "^6.3.0",
     "rimraf": "^6.0.1",
     "typescript": "5.9.3"
